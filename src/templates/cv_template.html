@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Резюме - {{ cv.full_name }}</title>
+    <style>
+        /* Базовая типографика и отступы для формата A4 */
+        body { font-family: 'Segoe UI', Arial, sans-serif; color: #000; margin: 40px; font-size: 14px; line-height: 1.5; }
+
+        /* Стилизация шапки профиля */
+        .header-container { display: flex; align-items: flex-start; margin-bottom: 25px; }
+        .photo { width: 120px; height: 150px; object-fit: cover; border-radius: 4px; margin-right: 20px; }
+        .name { font-size: 24px; font-weight: bold; margin: 0 0 10px 0; }
+        .basic-info { color: #333; margin-bottom: 5px; }
+
+        /* Блок контактной информации */
+        .contacts-block { margin-top: 15px; }
+        .contact-row { margin-bottom: 3px; }
+        .contact-label { color: #888; font-size: 12px; margin-left: 5px; }
+
+        /* Заголовки секций (Опыт, Образование и т.д.) */
+        .section-title { font-size: 18px; font-weight: bold; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-top: 25px; margin-bottom: 15px; }
+
+        /* Стилизация блока желаемой должности */
+        .position-row { display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: bold; margin-bottom: 10px; }
+        .salary { font-weight: normal; }
+        .conditions { color: #555; font-size: 13px; margin-bottom: 5px; }
+
+        /* Универсальные списки (Опыт, Образование) */
+        .list-item { display: flex; margin-bottom: 15px; }
+        .item-left { width: 150px; flex-shrink: 0; color: #555; font-size: 13px; }
+        .item-right { flex-grow: 1; }
+        .item-title { font-weight: bold; margin-bottom: 5px; }
+
+        /* Теги ключевых навыков */
+        .skills-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;}
+        .skill-tag { background: #f0f0f0; padding: 4px 10px; border-radius: 4px; font-size: 13px; }
+
+        /* Списки языков и сертификатов */
+        .lang-row { margin-bottom: 5px; }
+        .cert-row { display: flex; margin-bottom: 8px; }
+        .cert-year { width: 60px; color: #888; }
+    </style>
+</head>
+<body>
+
+    {# ================= БЛОК: ШАПКА И КОНТАКТЫ ================= #}
+    <div class="header-container">
+        {% if cv.photo_base64 %}
+            <img src="{{ cv.photo_base64 }}" class="photo" alt="Фотография профиля">
+        {% endif %}
+        <div>
+            <h1 class="name">{{ cv.full_name }}</h1>
+
+            <div class="basic-info">
+                {% if cv.gender %}{{ cv.gender }}{% endif %}
+                {% if cv.age_str %}, {{ cv.age_str }}{% endif %}
+
+                {% if cv.birth_date_str %},
+                    {% if cv.gender == 'Мужчина' %}родился
+                    {% elif cv.gender == 'Женщина' %}родилась
+                    {% else %}родился(-ась){% endif %}
+                    {{ cv.birth_date_str }}
+                {% endif %}
+                <br>
+                {% if cv.citizenship %}Гражданство: {{ cv.citizenship }}. {% endif %}
+                {% if cv.relocation %}{{ cv.relocation }}{% endif %}
+            </div>
+
+            <div class="contacts-block">
+                {% if cv.phone %}
+                    <div class="contact-row">
+                        <b>{{ cv.phone }}</b>
+                        {% if cv.preferred_contact == 'phone' %}<span class="contact-label">&mdash; предпочитаемый способ связи</span>{% endif %}
+                    </div>
+                {% endif %}
+                {% if cv.email %}
+                    <div class="contact-row">
+                        {{ cv.email }}
+                        {% if cv.preferred_contact == 'email' %}<span class="contact-label">&mdash; предпочитаемый способ связи</span>{% endif %}
+                    </div>
+                {% endif %}
+                {% if cv.telegram %}
+                    <div class="contact-row">
+                        Telegram: {{ cv.telegram }}
+                        {% if cv.preferred_contact == 'telegram' %}<span class="contact-label">&mdash; предпочитаемый способ связи</span>{% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {# ================= БЛОК: ЖЕЛАЕМАЯ ДОЛЖНОСТЬ ================= #}
+    <div class="section-title">Желаемая должность и зарплата</div>
+
+    <div class="position-row">
+        <div>{{ cv.desired_position }}</div>
+        {% if cv.salary_expectations %}
+            <div class="salary">{{ cv.salary_expectations }} {{ cv.currency|default('BYN') }} на руки</div>
+        {% endif %}
+    </div>
+
+    {% if cv.employment_type %}<div class="conditions">Тип занятости: {{ cv.employment_type }}</div>{% endif %}
+    {% if cv.work_format %}<div class="conditions">Формат работы: {{ cv.work_format }}</div>{% endif %}
+    {% if cv.commute_time %}<div class="conditions">Желательное время в пути до работы: {{ cv.commute_time }}</div>{% endif %}
+
+    {# ================= БЛОК: ОПЫТ РАБОТЫ ================= #}
+    {% if cv.experience %}
+    <div class="section-title">Опыт работы</div>
+    {% for exp in cv.experience %}
+    <div class="list-item">
+        <div class="item-left">{{ exp.period }}</div>
+        <div class="item-right">
+            <div class="item-title">{{ exp.company }}</div>
+            <div style="font-weight: 500; margin-bottom: 5px;">{{ exp.position }}</div>
+            <div style="white-space: pre-wrap; font-size: 13px;">{{ exp.description }}</div>
+        </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {# ================= БЛОК: ОБРАЗОВАНИЕ ================= #}
+    {% if cv.education %}
+    <div class="section-title">Образование</div>
+    {% for edu in cv.education %}
+    <div class="list-item">
+        <div class="item-left">{{ edu.year }}</div>
+        <div class="item-right">
+            <div class="item-title">{{ edu.institution }}</div>
+            <div>{{ edu.faculty }}</div>
+        </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {# ================= БЛОК: СЕРТИФИКАТЫ ================= #}
+    {% if cv.certificates %}
+    <div class="section-title">Электронные сертификаты / Курсы</div>
+    {% for cert in cv.certificates %}
+    <div class="cert-row">
+        <div class="cert-year">{{ cert.year }}</div>
+        <div><b>«{{ cert.name }}»</b></div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {# ================= БЛОК: НАВЫКИ И ЯЗЫКИ ================= #}
+    {% if cv.skills or cv.languages %}
+    <div class="section-title">Навыки</div>
+
+    {% if cv.skills %}
+    <div style="margin-bottom: 15px;">
+        <div style="color: #888; font-weight: bold; margin-bottom: 5px;">Ключевые навыки</div>
+        <div class="skills-container">
+            {% for skill in cv.skills %}
+            <div class="skill-tag">{{ skill }}</div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if cv.languages %}
+    <div style="margin-bottom: 15px;">
+        <div style="color: #888; font-weight: bold; margin-bottom: 5px;">Знание языков</div>
+        {% for lang in cv.languages %}
+        <div class="lang-row">{{ lang.name }} &mdash; {{ lang.level }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endif %}
+
+    {# ================= БЛОК: ДОПОЛНИТЕЛЬНАЯ ИНФОРМАЦИЯ ================= #}
+    {% if cv.driving_experience %}
+    <div class="section-title">Опыт вождения</div>
+    <div>Права категории: {{ cv.driving_experience }}</div>
+    {% endif %}
+
+    {% if cv.about %}
+    <div class="section-title">Дополнительная информация</div>
+    <div class="list-item">
+        <div class="item-left" style="font-weight: bold; color: #333;">Обо мне</div>
+        <div class="item-right">
+            <div style="white-space: pre-wrap; font-size: 13px;">{{ cv.about }}</div>
+        </div>
+    </div>
+    {% endif %}
+
+</body>
+</html>

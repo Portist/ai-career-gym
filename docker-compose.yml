@@ -1,0 +1,85 @@
+# ==========================================
+# ИНФРАСТРУКТУРНАЯ КОНФИГУРАЦИЯ DOCKER COMPOSE
+# ==========================================
+# Данный файл определяет декларативную спецификацию всех зависимых микросервисов
+# (база данных, кэш, объектное хранилище), необходимых для локальной разработки
+# и развертывания проекта AI Career Gym.
+
+services:
+  # ------------------------------------------
+  # РЕЛЯЦИОННАЯ БАЗА ДАННЫХ И ВЕКТОРНОЕ ХРАНИЛИЩЕ
+  # ------------------------------------------
+  # Используется образ с предустановленным расширением pgvector для работы
+  # с высокоразмерными эмбеддингами (семантический поиск и Gap-анализ).
+  postgres:
+    image: ankane/pgvector:latest
+    container_name: gym_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: gym_admin
+      POSTGRES_PASSWORD: supersecret
+      POSTGRES_DB: career_gym_db
+    ports:
+      - "5432:5432"
+    volumes:
+      # Персистентное хранение данных СУБД вне жизненного цикла контейнера
+      - postgres_data:/var/lib/postgresql/data
+
+  # ------------------------------------------
+  # IN-MEMORY ХРАНИЛИЩЕ (КЭШ И БРОКЕР)
+  # ------------------------------------------
+  # Используется для хранения состояний конечных автоматов (FSM) Telegram-бота
+  # и потенциального кэширования ответов LLM/API.
+  redis:
+    image: redis:7-alpine
+    container_name: gym_redis
+    restart: always
+    ports:
+      - "6379:6379"
+
+  # ------------------------------------------
+  # ОБЪЕКТНОЕ S3-СОВМЕСТИМОЕ ХРАНИЛИЩЕ (MINIO)
+  # ------------------------------------------
+  minio:
+    image: minio/minio:latest
+    container_name: gym_minio
+    restart: always
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000" # Основной порт API S3
+      - "9001:9001" # Порт веб-интерфейса (консоли управления)
+    command: server /data --console-address ":9001"
+    volumes:
+      # Персистентное хранение загруженных файлов (резюме, сгенерированные PDF)
+      - minio_data:/data
+
+  # ------------------------------------------
+  # УТИЛИТА ИНИЦИАЛИЗАЦИИ ХРАНИЛИЩА (MINIO CLIENT)
+  # ------------------------------------------
+  # Эфемерный контейнер: запускается однократно после старта MinIO.
+  # Автоматически создает необходимый бакет ('cv-uploads') и устанавливает
+  # публичные права доступа на чтение, после чего завершает работу (exit 0).
+  minio-init:
+    image: minio/mc:latest
+    container_name: gym_minio_init
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 5;
+      /usr/bin/mc config host add myminio http://minio:9000 minioadmin minioadmin;
+      /usr/bin/mc mb myminio/cv-uploads --ignore-existing;
+      /usr/bin/mc anonymous set public myminio/cv-uploads;
+      exit 0;
+      "
+
+# ==========================================
+# ИМЕНОВАННЫЕ ТОМА (VOLUMES)
+# ==========================================
+# Обеспечивают физическую сохранность состояния (базы данных и файлов)
+# при пересоздании или остановке контейнеров.
+volumes:
+  postgres_data:
+  minio_data:

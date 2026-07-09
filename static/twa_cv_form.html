@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Создание резюме</title>
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+    <style>
+        /* ================= ТЕМИЗАЦИЯ TELEGRAM ================= */
+        :root {
+            --tg-theme-bg-color: #ffffff;
+            --tg-theme-secondary-bg-color: #f4f4f5;
+            --tg-theme-text-color: #000000;
+            --tg-theme-hint-color: #888888;
+            --tg-theme-button-color: #3390ec;
+        }
+
+        /* ================= БАЗОВАЯ ТИПОГРАФИКА И ВЕРСТКА ================= */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            padding: 15px;
+            background-color: var(--tg-theme-secondary-bg-color, #f4f4f5);
+            color: var(--tg-theme-text-color, #000);
+            margin: 0;
+            padding-bottom: 100px;
+        }
+
+        .section {
+            background: var(--tg-theme-bg-color, #fff);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        h3 {
+            margin-top: 0;
+            font-size: 16px;
+            color: var(--tg-theme-hint-color, #888);
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        /* ================= ЭЛЕМЕНТЫ ФОРМЫ ================= */
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: 1px solid var(--tg-theme-hint-color, #ccc);
+            border-radius: 8px;
+            box-sizing: border-box;
+            background-color: transparent;
+            color: var(--tg-theme-text-color, #000);
+            font-size: 15px;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--tg-theme-button-color, #3390ec);
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .row > * {
+            flex: 1;
+        }
+
+        /* ================= ДИНАМИЧЕСКИЕ БЛОКИ И КНОПКИ ================= */
+        .dynamic-block {
+            border-left: 2px solid var(--tg-theme-button-color, #3390ec);
+            padding-left: 10px;
+            padding-top: 25px;
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .btn-remove {
+            color: #ff3b30;
+            background: none;
+            border: none;
+            font-size: 12px;
+            cursor: pointer;
+            position: absolute;
+            right: 0;
+            top: 0;
+            padding: 5px;
+        }
+
+        .btn-add {
+            background: none;
+            color: var(--tg-theme-button-color, #3390ec);
+            border: 1px dashed var(--tg-theme-button-color, #3390ec);
+            padding: 10px;
+            width: 100%;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* ================= ЧЕКБОКСЫ ================= */
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 15px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+            transform: scale(1.2);
+        }
+    </style>
+</head>
+<body>
+    <form id="cvForm">
+        <div class="section">
+            <h3>Личные данные</h3>
+            <input type="text" id="full_name" placeholder="ФИО (Обязательно)" required>
+            <input type="file" id="photo_upload" accept="image/png, image/jpeg" style="padding: 8px;">
+            <div class="row">
+                <select id="gender">
+                    <option value="">Пол</option>
+                    <option value="Мужчина">Мужчина</option>
+                    <option value="Женщина">Женщина</option>
+                </select>
+                <input type="date" id="birth_date" placeholder="Дата рождения">
+            </div>
+            <input type="text" id="citizenship" placeholder="Гражданство (напр. Беларусь)">
+            <select id="relocation">
+                <option value="">Отношение к переезду</option>
+                <option value="Не готов к переезду">Не готов к переезду</option>
+                <option value="Готов к переезду">Готов к переезду</option>
+            </select>
+        </div>
+
+        <div class="section">
+            <h3>Контакты</h3>
+            <input type="text" id="phone" placeholder="Телефон (+375 29 123 45 67)">
+            <input type="email" id="email" placeholder="Email">
+            <input type="text" id="telegram" placeholder="Telegram (@username)">
+            <select id="preferred_contact">
+                <option value="">Предпочитаемый способ связи</option>
+                <option value="phone">Телефон</option>
+                <option value="email">Email</option>
+                <option value="telegram">Telegram</option>
+            </select>
+        </div>
+
+        <div class="section">
+            <h3>Желаемая должность и зарплата</h3>
+            <input type="text" id="desired_position" placeholder="Должность (Системный аналитик)" required>
+
+            <div class="row">
+                <input type="number" id="salary" placeholder="ЗП (напр. 3000)" style="flex: 2;">
+                <select id="currency" style="flex: 1;">
+                    <option value="BYN">BYN</option>
+                    <option value="₽">₽</option>
+                    <option value="$">$</option>
+                    <option value="€">€</option>
+                </select>
+            </div>
+
+            <select id="employment_type" onchange="toggleCustom(this, 'emp_custom')">
+                <option value="">Тип занятости</option>
+                <option value="Полная занятость">Полная занятость</option>
+                <option value="Частичная занятость">Частичная занятость</option>
+                <option value="Проектная работа">Проектная работа</option>
+                <option value="Стажировка">Стажировка</option>
+                <option value="custom">Добавить своё...</option>
+            </select>
+            <input type="text" id="emp_custom" placeholder="Ваш тип занятости" style="display: none;">
+
+            <div style="color: var(--tg-theme-hint-color, #888); font-size: 14px; margin-bottom: 5px;">Формат работы:</div>
+            <div class="checkbox-group">
+                <label><input type="checkbox" class="wf-check" value="Удалённо"> Удалённо</label>
+                <label><input type="checkbox" class="wf-check" value="Гибрид"> Гибрид</label>
+                <label><input type="checkbox" class="wf-check" value="На месте работодателя"> На месте работодателя</label>
+                <input type="text" id="wf_custom" placeholder="Свой формат (добавить вручную)">
+            </div>
+
+            <select id="commute_time" onchange="toggleCustom(this, 'commute_custom')">
+                <option value="">Время в пути до работы</option>
+                <option value="Не имеет значения">Не имеет значения</option>
+                <option value="До 30 минут">До 30 минут</option>
+                <option value="До 1 часа">До 1 часа</option>
+                <option value="До 2 часов">До 2 часов</option>
+                <option value="custom">Вписать своё время...</option>
+            </select>
+            <input type="text" id="commute_custom" placeholder="Ваше время в пути" style="display: none;">
+        </div>
+
+        <div class="section" id="exp-container">
+            <h3>Опыт работы</h3>
+            <button type="button" class="btn-add" onclick="addExp()">+ Добавить место работы</button>
+        </div>
+
+        <div class="section" id="edu-container">
+            <h3>Образование</h3>
+            <button type="button" class="btn-add" onclick="addEdu()">+ Добавить образование</button>
+        </div>
+
+        <div class="section" id="cert-container">
+            <h3>Сертификаты и курсы</h3>
+            <button type="button" class="btn-add" onclick="addCert()">+ Добавить курс</button>
+        </div>
+
+        <div class="section" id="lang-container">
+            <h3>Языки и навыки</h3>
+            <button type="button" class="btn-add" style="margin-bottom: 15px;" onclick="addLang()">+ Добавить язык</button>
+            <input type="text" id="skills" placeholder="Навыки через запятую (SQL, BPMN, Python)">
+        </div>
+
+        <div class="section">
+            <h3>Дополнительно</h3>
+            <select id="driving" onchange="toggleCustom(this, 'driving_custom')">
+                <option value="">Опыт вождения (Категория прав)</option>
+                <option value="A">Категория A</option>
+                <option value="B">Категория B</option>
+                <option value="C">Категория C</option>
+                <option value="custom">Своя категория...</option>
+            </select>
+            <input type="text" id="driving_custom" placeholder="Укажите категорию" style="display: none;">
+
+            <textarea id="about" placeholder="Обо мне (достижения, хобби, сильные стороны)" rows="4"></textarea>
+        </div>
+    </form>
+
+    <script>
+        /**
+         * Инициализация Telegram Web App SDK
+         */
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        /**
+         * Обработчик загрузки фотографии
+         * Читает локальный файл и конвертирует его в Base64 для отправки в API
+         */
+        let photoBase64 = null;
+        document.getElementById('photo_upload').addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = evt => { photoBase64 = evt.target.result; };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        /**
+         * Управление видимостью полей ввода для кастомных вариантов в <select>
+         */
+        function toggleCustom(selectElement, inputId) {
+            const customInput = document.getElementById(inputId);
+            customInput.style.display = selectElement.value === 'custom' ? 'block' : 'none';
+        }
+
+        /**
+         * Получение итогового значения поля (стандартное из select или пользовательское из input)
+         */
+        function getCustomVal(selectId, inputId) {
+            const val = document.getElementById(selectId).value;
+            if (val === 'custom') {
+                return document.getElementById(inputId).value.trim();
+            }
+            return val;
+        }
+
+        /**
+         * Фабрика для создания динамических блоков (опыт, образование, сертификаты)
+         */
+        function createBlock(htmlContent) {
+            const div = document.createElement('div');
+            div.className = 'dynamic-block';
+            div.innerHTML = `<button type="button" class="btn-remove" onclick="this.parentElement.remove()">Удалить</button>` + htmlContent;
+            return div;
+        }
+
+        function addExp() {
+            const html = `
+                <input type="text" class="e-comp" placeholder="Компания">
+                <input type="text" class="e-pos" placeholder="Должность">
+                <input type="text" class="e-per" placeholder="Период (Напр. Июнь 2025 - Наст. время)">
+                <textarea class="e-desc" placeholder="Обязанности" rows="3"></textarea>
+            `;
+            document.getElementById('exp-container').insertBefore(createBlock(html), document.querySelector('#exp-container .btn-add'));
+        }
+
+        function addEdu() {
+            const html = `
+                <input type="text" class="ed-inst" placeholder="Учебное заведение (напр. Университет)">
+                <input type="text" class="ed-fac" placeholder="Факультет / Специальность">
+                <input type="text" class="ed-year" placeholder="Год окончания">
+            `;
+            document.getElementById('edu-container').insertBefore(createBlock(html), document.querySelector('#edu-container .btn-add'));
+        }
+
+        function addCert() {
+            const html = `
+                <div class="row">
+                    <input type="text" class="c-year" placeholder="Год" style="flex: 1;">
+                    <input type="text" class="c-name" placeholder="Название курса/сертификата" style="flex: 3;">
+                </div>
+            `;
+            document.getElementById('cert-container').insertBefore(createBlock(html), document.querySelector('#cert-container .btn-add'));
+        }
+
+        function addLang() {
+            const html = `
+                <div class="row">
+                    <input type="text" class="l-name" placeholder="Язык (напр. Белорусский)">
+                    <select class="l-lvl">
+                        <option value="Родной">Родной</option>
+                        <option value="A1 - Начальный">A1 - Начальный</option>
+                        <option value="A2 - Базовый">A2 - Базовый</option>
+                        <option value="B1 - Средний">B1 - Средний</option>
+                        <option value="B2 - Продвинутый">B2 - Продвинутый</option>
+                        <option value="C1 - Свободный">C1 - Свободный</option>
+                        <option value="C2 - В совершенстве">C2 - В совершенстве</option>
+                    </select>
+                </div>
+            `;
+            document.getElementById('lang-container').insertBefore(createBlock(html), document.querySelector('#lang-container .btn-add'));
+        }
+
+        /**
+         * Форматирование даты рождения в локализованный строковый формат (напр. "1 января 2000")
+         */
+        function formatDb(dateStr) {
+            if (!dateStr) return null;
+            const d = new Date(dateStr);
+            const months = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+            return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+        }
+
+        /**
+         * Динамический расчет возраста на основе даты рождения с правильным склонением
+         */
+        function getAge(dateStr) {
+            if (!dateStr) return null;
+            const birthDate = new Date(dateStr);
+            const today = new Date();
+            let age = today.getFullYear() - birthDate.getFullYear();
+
+            // Корректировка, если день рождения еще не наступил в текущем году
+            if (today.getMonth() < birthDate.getMonth() || (today.getMonth() === birthDate.getMonth() && today.getDate() < birthDate.getDate())) {
+                age--;
+            }
+
+            let txt = "лет";
+            if (age % 10 === 1 && age % 100 !== 11) txt = "год";
+            else if ([2,3,4].includes(age % 10) && ![12,13,14].includes(age % 100)) txt = "года";
+
+            return `${age} ${txt}`;
+        }
+
+        // ================= ИНИЦИАЛИЗАЦИЯ И ОТПРАВКА ДАННЫХ =================
+
+        tg.MainButton.text = "СГЕНЕРИРОВАТЬ РЕЗЮМЕ";
+        tg.MainButton.show();
+
+        tg.MainButton.onClick(async function() {
+            // Базовая валидация обязательных полей
+            if (!document.getElementById('full_name').value || !document.getElementById('desired_position').value) {
+                tg.showAlert("ФИО и Должность обязательны для заполнения.");
+                return;
+            }
+
+            // Агрегация данных по форматам работы (чекбоксы + кастомный ввод)
+            let workFormats = Array.from(document.querySelectorAll('.wf-check:checked')).map(cb => cb.value);
+            let customWf = document.getElementById('wf_custom').value.trim();
+            if (customWf) workFormats.push(customWf);
+
+            // Формирование Payload'а для API
+            const payloadData = {
+                full_name: document.getElementById('full_name').value,
+                photo_base64: photoBase64,
+                gender: document.getElementById('gender').value,
+                birth_date_str: formatDb(document.getElementById('birth_date').value),
+                age_str: getAge(document.getElementById('birth_date').value),
+                citizenship: document.getElementById('citizenship').value,
+                relocation: document.getElementById('relocation').value,
+
+                phone: document.getElementById('phone').value,
+                email: document.getElementById('email').value,
+                telegram: document.getElementById('telegram').value,
+                preferred_contact: document.getElementById('preferred_contact').value,
+
+                desired_position: document.getElementById('desired_position').value,
+                salary_expectations: document.getElementById('salary').value,
+                currency: document.getElementById('currency').value,
+                employment_type: getCustomVal('employment_type', 'emp_custom'),
+                work_format: workFormats.join(', '),
+                commute_time: getCustomVal('commute_time', 'commute_custom'),
+
+                driving_experience: getCustomVal('driving', 'driving_custom'),
+                about: document.getElementById('about').value,
+                skills: document.getElementById('skills').value.split(',').map(s => s.trim()).filter(s => s),
+
+                experience: Array.from(document.querySelectorAll('#exp-container .dynamic-block')).map(b => ({
+                    company: b.querySelector('.e-comp').value,
+                    position: b.querySelector('.e-pos').value,
+                    period: b.querySelector('.e-per').value,
+                    description: b.querySelector('.e-desc').value
+                })).filter(e => e.company),
+
+                education: Array.from(document.querySelectorAll('#edu-container .dynamic-block')).map(b => ({
+                    institution: b.querySelector('.ed-inst').value,
+                    faculty: b.querySelector('.ed-fac').value,
+                    year: b.querySelector('.ed-year').value
+                })).filter(e => e.institution),
+
+                certificates: Array.from(document.querySelectorAll('#cert-container .dynamic-block')).map(b => ({
+                    year: b.querySelector('.c-year').value,
+                    name: b.querySelector('.c-name').value
+                })).filter(c => c.name),
+
+                languages: Array.from(document.querySelectorAll('#lang-container .dynamic-block')).map(b => ({
+                    name: b.querySelector('.l-name').value,
+                    level: b.querySelector('.l-lvl').value
+                })).filter(l => l.name)
+            };
+
+            tg.MainButton.showProgress();
+
+            // Извлечение Telegram ID из URL параметров
+            const tgId = new URLSearchParams(window.location.search).get('uid') || 'unknown';
+
+            try {
+                // Отправка запроса на микросервис генерации PDF
+                const res = await fetch(`/api/v1/cv-builder/generate/${tgId}`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payloadData)
+                });
+
+                const jsonResponse = await res.json();
+
+                if (res.ok) {
+                    // Возврат ключа S3 обратно в бота Telegram для последующей отправки пользователю
+                    tg.sendData(JSON.stringify({ status: "success", s3_key: jsonResponse.s3_key }));
+                } else {
+                    tg.showAlert("Ошибка сервера: " + (jsonResponse.detail || "Неизвестная ошибка"));
+                }
+            } catch (err) {
+                tg.showAlert("Сетевая ошибка при обращении к серверу.");
+            } finally {
+                tg.MainButton.hideProgress();
+            }
+        });
+    </script>
+</body>
+</html>
